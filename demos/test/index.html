@@ -4,55 +4,133 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GRRR | Visual Test Base</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap">
   <link rel="stylesheet" href="../../dist/latest/grrr.css">
   <link rel="stylesheet" href="./shared.css">
   <style id="test"></style>
 </head>
 <body>
 
-  <div id="toolbar">
-    <label for="test-select">Test</label>
-    <select id="test-select"></select>
-    <label for="width-range" id="width-label">100%</label>
-    <input id="width-range" type="range" min="10" max="100" step="1">
-  </div>
+  <header class="topbar">
+    <div class="wrap topbar__inner">
+      <div class="brand">
+        <span class="brand__logo">GRRR</span>
+        <span class="brand__sub mono">/ visual test base</span>
+      </div>
+      <ul class="topbar__nav">
+        <li><a href="https://grrr.atonalstudio.com" target="_blank" rel="noopener">Website</a></li>
+        <li><a href="https://atonalstudio.github.io/GRRR/" target="_blank" rel="noopener">Docs</a></li>
+        <li><a href="https://github.com/atonalstudio/GRRR" target="_blank" rel="noopener">GitHub</a></li>
+      </ul>
+    </div>
+  </header>
 
-  <div id="info">
-    <h1 id="name">—</h1>
+  <section class="wrap intro" aria-live="polite">
+    <div class="intro__title">
+      <div class="intro__meta mono">
+        <span class="tag" id="group">—</span>
+        <span id="counter">00 / 00</span>
+      </div>
+      <h1 id="name">—</h1>
+    </div>
     <p id="expects">—</p>
+  </section>
+
+  <div class="controls-bar">
+    <div class="wrap controls">
+      <div class="field">
+        <label class="field__label" for="test-select">Test</label>
+        <div class="field__row">
+          <button class="btn" id="prev" type="button" aria-label="Previous test">&larr;</button>
+          <select class="select" id="test-select"></select>
+          <button class="btn" id="next" type="button" aria-label="Next test">&rarr;</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="width-range">
+          Viewport
+          <output id="width-label" for="width-range">100%</output>
+        </label>
+        <div class="field__row">
+          <input class="range" id="width-range" type="range" min="20" max="100" step="1" value="100">
+        </div>
+      </div>
+
+      <p class="controls__hint mono">
+        <span><kbd>&larr;</kbd> <kbd>&rarr;</kbd> switch test &nbsp; <kbd>[</kbd> <kbd>]</kbd> resize &nbsp; <kbd>0</kbd> reset &nbsp; <kbd>C</kbd> config</span>
+        <span>This testing tool is designed for screens wider than 1280px.</span>
+      </p>
+    </div>
   </div>
 
-  <div class="text">
-    <p>This testing tool is designed for use on screens wider than 1280 pixels.</p>
-  </div>
+  <ul class="wrap legend mono" aria-label="Legend">
+    <li><span class="swatch swatch--col"></span>Column</li>
+    <li><span class="swatch swatch--gutter"></span>Gutter</li>
+    <li><span class="swatch swatch--off"></span>Off</li>
+    <li><span class="swatch swatch--margin"></span>Margin</li>
+    <li><span class="swatch swatch--area"></span>Area</li>
+    <li><span class="swatch swatch--calc"></span>Computed value</li>
+  </ul>
 
-  <div id="canvas">
-    <div id="container"></div>
-  </div>
+  <main class="stage">
+    <div id="canvas">
+      <div id="container"></div>
+    </div>
+  </main>
 
-  <details id="css-panel">
-    <summary>Applied Config</summary>
-    <code id="classname"></code>
-    <code id="css"></code>
-  </details>
+  <section class="wrap config">
+    <details id="css-panel">
+      <summary>Applied config <span class="mono config__hint"><kbd>C</kbd></span></summary>
+      <div class="config__body">
+        <code id="classname"></code>
+        <code id="css"></code>
+      </div>
+    </details>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap footer__inner mono">
+      <span>open source web asset, designed by <strong>atonal.studio</strong></span>
+      <span id="footer-count"></span>
+    </div>
+  </footer>
 
   <script src="./tests.js"></script>
   <script>
-    const select    = document.getElementById('test-select');
-    const nameEl    = document.getElementById('name');
-    const expectsEl = document.getElementById('expects');
-    const container = document.getElementById('container');
-    const styleEl   = document.getElementById('test');
+    const select      = document.getElementById('test-select');
+    const nameEl      = document.getElementById('name');
+    const expectsEl   = document.getElementById('expects');
+    const groupEl     = document.getElementById('group');
+    const counterEl   = document.getElementById('counter');
+    const container   = document.getElementById('container');
+    const styleEl     = document.getElementById('test');
     const cssEl       = document.getElementById('css');
     const classnameEl = document.getElementById('classname');
 
-    // Populate select
+    const pad = n => String(n).padStart(2, '0');
+    const groupOf = t => (t.name.split(' · ')[0] || 'Other').trim();
+
+    // Populate select, grouped by the name prefix ("Base · 12 cols" → "Base")
+    const groups = new Map();
     tests.forEach((t, i) => {
+      const g = groupOf(t);
+      if (!groups.has(g)) {
+        const og = document.createElement('optgroup');
+        og.label = g;
+        groups.set(g, og);
+        select.appendChild(og);
+      }
       const opt = document.createElement('option');
       opt.value = i;
-      opt.textContent = t.name;
-      select.appendChild(opt);
+      opt.textContent = t.name.includes(' · ') ? t.name.split(' · ').slice(1).join(' · ') : t.name;
+      groups.get(g).appendChild(opt);
     });
+
+    document.getElementById('footer-count').textContent =
+      `${tests.length} tests · ${groups.size} groups`;
 
     function normalizeCss(css) {
       const INDENT = '  ';
@@ -76,26 +154,30 @@
         if (token.endsWith('{')) depth++;
       }
 
-      // collapse consecutive blank-ish separations (none were added, but just in case)
       return lines.join('\n');
     }
+
+    let current = 0;
 
     function applyTest(index) {
       const t = tests[index];
       if (!t) return;
+      current = index;
 
       const css  = typeof t.css  === 'function' ? t.css()  : (t.css  || '');
       const html = typeof t.html === 'function' ? t.html() : (t.html || '');
 
-      nameEl.textContent    = t.name;
+      nameEl.textContent    = t.name.includes(' · ') ? t.name.split(' · ').slice(1).join(' · ') : t.name;
       expectsEl.textContent = t.expects;
+      groupEl.textContent   = groupOf(t);
+      counterEl.textContent = `${pad(index + 1)} / ${pad(tests.length)}`;
 
       container.className   = t.className || '';
       container.innerHTML   = html;
 
-      styleEl.textContent       = css;
-      classnameEl.textContent   = t.className ? `.${t.className.trim().split(/\s+/).join('.')}` : '';
-      cssEl.textContent         = normalizeCss(css);
+      styleEl.textContent     = css;
+      classnameEl.textContent = t.className ? `.${t.className.trim().split(/\s+/).join('.')}` : '';
+      cssEl.textContent       = normalizeCss(css);
 
       select.value = index;
 
@@ -104,27 +186,93 @@
       history.replaceState(null, '', url);
     }
 
+    const step = d => applyTest((current + d + tests.length) % tests.length);
+
     function findTestIndex(name) {
       return tests.findIndex(t => t.name === name);
     }
 
     select.addEventListener('change', () => applyTest(Number(select.value)));
+    document.getElementById('prev').addEventListener('click', () => step(-1));
+    document.getElementById('next').addEventListener('click', () => step(1));
 
     // ── Width slider ──
     const widthRange = document.getElementById('width-range');
     const widthLabel = document.getElementById('width-label');
     const canvas     = document.getElementById('canvas');
 
-    function setCanvasWidth(pct) {
-      canvas.style.width = pct + '%';
-      canvas.style.setProperty('--dvw', pct)
-      widthLabel.textContent = pct + '%';
+    function updateWidthLabel() {
+      const px = Math.round(canvas.getBoundingClientRect().width);
+      widthLabel.textContent = `${px}px · ${widthRange.value}%`;
     }
 
-    widthRange.min   = 20;
-    widthRange.max   = 100;
-    widthRange.value = 100;
+    function setCanvasWidth(pct) {
+      pct = Math.min(Number(widthRange.max), Math.max(Number(widthRange.min), pct));
+      widthRange.value = pct;
+      widthRange.style.setProperty('--fill', ((pct - widthRange.min) / (widthRange.max - widthRange.min) * 100) + '%');
+      canvas.style.width = pct + '%';
+      canvas.style.setProperty('--dvw', pct);
+      updateWidthLabel();
+    }
+
     widthRange.addEventListener('input', () => setCanvasWidth(Number(widthRange.value)));
+
+    // Keep the px readout honest when the window or the canvas handle resizes it
+    new ResizeObserver(updateWidthLabel).observe(canvas);
+
+    // ── Applied config drawer: close on outside click ──
+    const cssPanel = document.getElementById('css-panel');
+    document.addEventListener('click', e => {
+      if (cssPanel.open && !cssPanel.contains(e.target)) cssPanel.open = false;
+    });
+
+    // ── Keyboard shortcuts ──
+    // Match by printed character first, then by physical key, so it works on any
+    // keyboard layout (e.g. ABNT2, or layouts where [ ] need AltGr).
+    function shortcutFor(e) {
+      const byKey = {
+        'ArrowLeft': 'prev', 'ArrowRight': 'next',
+        '[': 'shrink', '-': 'shrink',
+        ']': 'grow',   '=': 'grow', '+': 'grow',
+        '0': 'reset',
+        'c': 'config', 'C': 'config',
+        'Escape': 'close',
+      };
+      const byCode = {
+        'BracketLeft': 'shrink', 'Minus': 'shrink', 'NumpadSubtract': 'shrink',
+        'BracketRight': 'grow',  'Equal': 'grow',   'NumpadAdd': 'grow',
+        'Digit0': 'reset', 'Numpad0': 'reset',
+      };
+      return byKey[e.key] || byCode[e.code] || null;
+    }
+
+    document.addEventListener('keydown', e => {
+      // AltGr arrives as Ctrl+Alt on Windows; don't treat it as a modifier combo.
+      const altGr = e.getModifierState && e.getModifierState('AltGraph');
+      if (e.metaKey || ((e.ctrlKey || e.altKey) && !altGr)) return;
+
+      const action = shortcutFor(e);
+      if (!action) return;
+
+      // Only real text fields swallow every shortcut. The width slider and the
+      // test select keep their native arrow / type-ahead keys, but [ ] 0 still work.
+      const t = e.target;
+      if (t.closest('textarea, input:not([type="range"])')) return;
+      if (t.closest('select, input[type="range"]') && !['shrink', 'grow', 'reset', 'close'].includes(action)) return;
+
+      switch (action) {
+        case 'prev':   step(-1); break;
+        case 'next':   step(1);  break;
+        case 'shrink': setCanvasWidth(Number(widthRange.value) - 5); break;
+        case 'grow':   setCanvasWidth(Number(widthRange.value) + 5); break;
+        case 'reset':  setCanvasWidth(100); break;
+        case 'config': cssPanel.open = !cssPanel.open; break;
+        case 'close':  if (!cssPanel.open) return; cssPanel.open = false; break;
+      }
+      e.preventDefault();
+    });
+
+    setCanvasWidth(100);
 
     const params  = new URLSearchParams(location.search);
     const initial = findTestIndex(params.get('test') || '');
