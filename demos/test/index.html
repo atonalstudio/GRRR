@@ -34,8 +34,12 @@
         <span id="counter">00 / 00</span>
       </div>
       <h1 id="name">—</h1>
+      <p class="intro__group" id="group-desc"></p>
     </div>
-    <p id="expects">—</p>
+    <div class="intro__desc">
+      <p id="tests">—</p>
+      <p id="expects">—</p>
+    </div>
   </section>
 
   <div class="controls-bar">
@@ -103,6 +107,8 @@
     const select      = document.getElementById('test-select');
     const nameEl      = document.getElementById('name');
     const expectsEl   = document.getElementById('expects');
+    const testsEl     = document.getElementById('tests');
+    const groupDescEl = document.getElementById('group-desc');
     const groupEl     = document.getElementById('group');
     const counterEl   = document.getElementById('counter');
     const container   = document.getElementById('container');
@@ -111,26 +117,29 @@
     const classnameEl = document.getElementById('classname');
 
     const pad = n => String(n).padStart(2, '0');
-    const groupOf = t => (t.name.split(' · ')[0] || 'Other').trim();
+    // Group info comes from `groups` in tests.js; fall back to the name prefix.
+    const groupOf = t => (typeof groups !== 'undefined' && groups[t.group]) || {
+      name: (t.name.split(' · ')[0] || 'Other').trim(), short: '', description: ''
+    };
 
-    // Populate select, grouped by the name prefix ("Base · 12 cols" → "Base")
-    const groups = new Map();
+    // Populate select, one <optgroup> per group, labelled with its short description
+    const optgroups = new Map();
     tests.forEach((t, i) => {
       const g = groupOf(t);
-      if (!groups.has(g)) {
+      if (!optgroups.has(g.name)) {
         const og = document.createElement('optgroup');
-        og.label = g;
-        groups.set(g, og);
+        og.label = g.short ? `${g.name} — ${g.short}` : g.name;
+        optgroups.set(g.name, og);
         select.appendChild(og);
       }
       const opt = document.createElement('option');
       opt.value = i;
       opt.textContent = t.name.includes(' · ') ? t.name.split(' · ').slice(1).join(' · ') : t.name;
-      groups.get(g).appendChild(opt);
+      optgroups.get(g.name).appendChild(opt);
     });
 
     document.getElementById('footer-count').textContent =
-      `${tests.length} tests · ${groups.size} groups`;
+      `${tests.length} tests · ${optgroups.size} groups`;
 
     function normalizeCss(css) {
       const INDENT = '  ';
@@ -169,7 +178,13 @@
 
       nameEl.textContent    = t.name.includes(' · ') ? t.name.split(' · ').slice(1).join(' · ') : t.name;
       expectsEl.textContent = t.expects;
-      groupEl.textContent   = groupOf(t);
+      testsEl.textContent   = t.tests || '';
+      testsEl.hidden        = !t.tests;
+      const g = groupOf(t);
+      groupEl.textContent     = g.name;
+      groupEl.title           = g.short || '';
+      groupDescEl.textContent = g.description || '';
+      groupDescEl.hidden      = !g.description;
       counterEl.textContent = `${pad(index + 1)} / ${pad(tests.length)}`;
 
       container.className   = t.className || '';
@@ -202,7 +217,7 @@
     const canvas     = document.getElementById('canvas');
 
     function updateWidthLabel() {
-      const px = Math.round(canvas.getBoundingClientRect().width);
+      const px = Math.round(container.getBoundingClientRect().width); // grid width, the value the descriptions refer to
       widthLabel.textContent = `${px}px · ${widthRange.value}%`;
     }
 

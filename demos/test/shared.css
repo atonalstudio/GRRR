@@ -110,6 +110,9 @@ a:hover { opacity: .7; }
   display: flex;
   flex-direction: column;
   gap: 6px;
+  /* meta row + up to 3 title lines + group description: keeps the header
+     the same height between tests so the page does not jump */
+  min-height: 10rem;
 }
 
 .intro__meta {
@@ -133,27 +136,54 @@ a:hover { opacity: .7; }
   font-size: clamp(1.25rem, 2vw, 1.75rem);
   font-weight: 700;
   line-height: 1.1;
-  min-height: 3.3em; /* reserve three lines so the page doesn't jump between tests */
   text-transform: uppercase;
   letter-spacing: -.01em;
   text-wrap: balance;
 }
 
-#expects {
+.intro__desc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   padding-top: 22px; /* line up with the title, below the tag row */
-  font-size: 15px;
   text-wrap: pretty;
 }
 
+#tests,
+#expects {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: baseline;
+}
+
+#tests,
+#expects {
+  font-size: 14px;
+  color: var(--clr-txt);
+}
+
+#tests::before,
 #expects::before {
-  content: 'Expects';
-  margin-right: 10px;
   font-family: var(--ff-mono);
   font-size: 10px;
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
   color: var(--clr-muted);
+}
+
+#tests::before   { content: 'Tests'; }
+#expects::before { content: 'Expects'; }
+
+#tests[hidden],
+.intro__group[hidden] { display: none; }
+
+.intro__group {
+  max-width: 44ch;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--clr-muted);
+  text-wrap: pretty;
 }
 
 /* ── Controls (sticky) ── */

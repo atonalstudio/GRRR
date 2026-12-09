@@ -1,31 +1,85 @@
+// ── Groups ───────────────────────────────────────────────────
+// `short` is shown in the test selector, `description` under the test title.
+
+var groups = {
+    base: {
+        name: 'Base',
+        short: 'Column count and fluid mode',
+        description: 'The default grid and fluid mode.'
+    },
+    still: {
+        name: 'Still',
+        short: 'Columns that keep their width while others shrink',
+        description: 'A range of columns keeps its width while the rest shrink.'
+    },
+    fluidStill: {
+        name: 'Fluid + Still',
+        short: 'Still columns inside a fluid grid',
+        description: 'Still columns inside a fluid grid.'
+    },
+    gutter: {
+        name: 'Gutter',
+        short: 'Fixed, zero, fluid and collapsing gutters',
+        description: 'Fixed, zero and flexible gutters.'
+    },
+    margin: {
+        name: 'Margin',
+        short: 'Different left and right margins',
+        description: 'Different left and right margins.'
+    },
+    off: {
+        name: 'Off',
+        short: 'Removing one or both off areas',
+        description: 'Removing the off area on one or both sides.'
+    },
+    calc: {
+        name: 'Calc',
+        short: 'The --grrr-use-* width variables',
+        description: 'Boxes sized from the --grrr-use-* variables.'
+    },
+    uncovered: {
+        name: '⚠ Uncovered',
+        short: 'Known limitations, unsupported on purpose',
+        description: 'Unsupported on purpose to avoid increasing the bundle size for irrelevant use cases; shows the known output.'
+    },
+};
+
 var tests = [
 
     // ── Base ─────────────────────────────────────────────────────
 
     {
+        group: 'base',
         name: 'Base · 12 cols',
-        expects: 'The board is centered. Columns stay at their max width (64px) and the two off areas split the leftover space equally. Below ~1006px the off areas are gone and the columns start to shrink.',
+        tests: 'Plain .grrr with bounded columns (--grrr-col-width: 64px) and the default --grrr-off: minmax(0, 1fr).',
+        expects: 'Board is 966px and centered, with both off areas equal. Below 1006px the off areas reach 0 and all 12 columns shrink equally. Gutters stay at 18px.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `#container{${grrrConfig()}}`
     },
     {
+        group: 'base',
         name: 'Base · 8 cols',
-        expects: 'Same as Base · 12 cols, with 8 columns. Columns stay at 64px, so the board is narrower and the off areas are wider. Columns start to shrink below ~678px.',
+        tests: '--grrr-cols: 8. Checks that the column count drives the track count and the board width.',
+        expects: 'Exactly 8 columns. Board is 638px and centered. Columns shrink below 678px.',
         className: 'grrr',
         html: () => makeBoard(8),
         css: () => `#container{${grrrConfig(8)}}`
     },
     {
+        group: 'base',
         name: 'Base · 16 cols',
-        expects: 'Same as Base · 12 cols, with 16 columns. Columns stay at 64px, so the board is wider and the off areas are narrower. Columns start to shrink below ~1334px.',
+        tests: '--grrr-cols: 16. Same check with more columns than the default.',
+        expects: 'Exactly 16 columns. Board is 1294px and centered. Columns shrink below 1334px.',
         className: 'grrr',
         html: () => makeBoard(16),
         css: () => `#container{${grrrConfig(16)}}`
     },
     {
+        group: 'base',
         name: 'Base · Fluid',
-        expects: 'Columns stretch to fill the whole space between the margins (1fr each), with no max width. There are no off areas.',
+        tests: '.grrr--fluid: off areas collapse and columns become minmax(0, 1fr), so --grrr-col-width is ignored.',
+        expects: 'No off areas at any width. The 12 columns are equal and fill the space from margin to margin, wider than 64px on a wide canvas. Gutters stay at 18px.',
         className: 'grrr grrr--fluid',
         html: () => makeBoard(12),
         css: () => `#container{${grrrConfig()}}`
@@ -34,15 +88,19 @@ var tests = [
     // ── Still ────────────────────────────────────────────────────
 
     {
+        group: 'still',
         name: 'Still · Default (cols 3–10)',
-        expects: 'Cols 3–10 keep their 64px width while cols 1–2 and 11–12 (and the gutters around them) shrink first as the canvas narrows. Once those are gone (~678px), the still columns shrink too.',
+        tests: '.grrr--still with the default range (--grrr-still-start: 3, --grrr-still-end: 10) on a bounded grid.',
+        expects: 'Above 1006px it looks identical to Base · 12 cols. Below that, cols 1–2 and 11–12 shrink to 0 while cols 3–10 stay at 64px. Cols 3–10 only shrink below 678px. The still marker stays aligned with cols 3–10.',
         className: 'grrr grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `#container{${grrrConfig()}}`
     },
     {
+        group: 'still',
         name: 'Still · Turned off',
-        expects: '--grrr-still: var(--grrr-unstill) turns the still area off. All 12 columns shrink together, exactly like Base · 12 cols. The still-area marker still spans cols 3–10.',
+        tests: '--grrr-still: var(--grrr-unstill) on an element that still has the .grrr--still class.',
+        expects: 'Identical to Base · 12 cols at every width. The still marker still spans cols 3–10, so the named lines survive.',
         className: 'grrr grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -53,8 +111,10 @@ var tests = [
         `
     },
     {
+        group: 'still',
         name: 'Still · Start (cols 2–5)',
-        expects: 'Cols 2–5 keep their 64px width while col 1 and cols 6–12 shrink first. The still columns only shrink once the canvas can\'t fit them (~350px).',
+        tests: 'Custom range near the left edge (start 2, end 5), with 1 shrinking column before the range and 7 after it.',
+        expects: 'Col 1 and cols 6–12 shrink first. Cols 2–5 stay at 64px down to ~350px.',
         className: 'grrr grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -66,8 +126,10 @@ var tests = [
         `
     },
     {
+        group: 'still',
         name: 'Still · End (cols 8–11)',
-        expects: 'Cols 8–11 keep their 64px width while cols 1–7 and col 12 shrink first. Regression check: the grid must have 12 columns, not 13.',
+        tests: 'Custom range near the right edge (start 8, end 11). Regression test for the trailing repeat() count.',
+        expects: 'The grid has exactly 12 columns, not 13. Cols 1–7 and col 12 shrink first, and cols 8–11 stay at 64px.',
         className: 'grrr grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -79,8 +141,10 @@ var tests = [
         `
     },
     {
+        group: 'still',
         name: 'Still · From first (cols 1–5)',
-        expects: 'The still area starts at col 1, so nothing shrinks on its left. Cols 1–5 keep their 64px width; cols 6–12 shrink first.',
+        tests: '.grrr--still--from-first with --grrr-still-end: 5. The range has no leading shrinking columns, so repeat(0) is avoided.',
+        expects: '12 columns with no empty track before col 1. Only cols 6–12 shrink. Cols 1–5 stay at 64px down to ~432px.',
         className: 'grrr grrr--still grrr--still--from-first',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -91,8 +155,10 @@ var tests = [
         `
     },
     {
+        group: 'still',
         name: 'Still · To last (cols 6–12)',
-        expects: 'The still area ends at col 12, so nothing shrinks on its right. Cols 6–12 keep their 64px width; cols 1–5 shrink first.',
+        tests: '.grrr--still--to-last with --grrr-still-start: 6. The range has no trailing shrinking columns.',
+        expects: '12 columns with no empty track after col 12. Only cols 1–5 shrink. Cols 6–12 stay at 64px down to ~596px.',
         className: 'grrr grrr--still grrr--still--to-last',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -103,8 +169,10 @@ var tests = [
         `
     },
     {
+        group: 'still',
         name: 'Still · From first, near last (cols 1–11)',
-        expects: 'Cols 1–11 are still; only col 12, on the right, shrinks. Below ~924px the still columns have to shrink too.',
+        tests: '.grrr--still--from-first with --grrr-still-end: 11. Edge case with a single trailing shrinking column, repeat(1).',
+        expects: 'Only col 12 shrinks. Cols 1–11 stay at 64px down to ~924px.',
         className: 'grrr grrr--still grrr--still--from-first',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -115,8 +183,10 @@ var tests = [
         `
     },
     {
+        group: 'still',
         name: 'Still · To last, near first (cols 2–12)',
-        expects: 'Cols 2–12 are still; only col 1, on the left, shrinks. Below ~924px the still columns have to shrink too.',
+        tests: '.grrr--still--to-last with --grrr-still-start: 2. Edge case with a single leading shrinking column.',
+        expects: 'Only col 1 shrinks. Cols 2–12 stay at 64px down to ~924px.',
         className: 'grrr grrr--still grrr--still--to-last',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -130,15 +200,19 @@ var tests = [
     // ── Fluid + Still ────────────────────────────────────────────
 
     {
+        group: 'fluidStill',
         name: 'Fluid + Still · Default (cols 3–10)',
-        expects: 'Cols 3–10 stay at 64px. Cols 1–2 and 11–12 are fluid (1fr): they take all the leftover space on a wide canvas and are the first to shrink on a narrow one. There are no off areas.',
+        tests: '.grrr--fluid + .grrr--still: columns outside the range are 1fr and columns inside it are bounded.',
+        expects: 'No off areas. Cols 3–10 are exactly 64px at any width above 678px. Cols 1–2 and 11–12 are equal, absorb all the leftover space, and shrink first.',
         className: 'grrr grrr--fluid grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `#container{${grrrConfig()}}`
     },
     {
+        group: 'fluidStill',
         name: 'Fluid + Still · Start (cols 2–5)',
-        expects: 'Cols 2–5 stay at 64px. Col 1 and cols 6–12 are fluid (1fr) and share the leftover space equally.',
+        tests: 'Fluid + still with an asymmetric range (start 2, end 5).',
+        expects: 'Cols 2–5 are fixed at 64px. Col 1 and cols 6–12 all have the same width and split the leftover space.',
         className: 'grrr grrr--fluid grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -150,8 +224,10 @@ var tests = [
         `
     },
     {
+        group: 'fluidStill',
         name: 'Fluid + Still · End (cols 8–11)',
-        expects: 'Cols 8–11 stay at 64px. Cols 1–7 and col 12 are fluid (1fr) and share the leftover space equally.',
+        tests: 'Fluid + still with the range near the right edge (start 8, end 11).',
+        expects: 'Exactly 12 columns. Cols 8–11 are fixed at 64px. Cols 1–7 and col 12 have the same width.',
         className: 'grrr grrr--fluid grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -163,8 +239,10 @@ var tests = [
         `
     },
     {
+        group: 'fluidStill',
         name: 'Fluid + Still · From first (cols 1–5)',
-        expects: 'Cols 1–5 stay at 64px. Cols 6–12 are fluid (1fr), so all the extra space goes to the right side.',
+        tests: '.grrr--still--from-first combined with .grrr--fluid.',
+        expects: 'Col 1 starts right after the left margin. Cols 1–5 are 64px and all the extra space goes to cols 6–12.',
         className: 'grrr grrr--fluid grrr--still grrr--still--from-first',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -175,8 +253,10 @@ var tests = [
         `
     },
     {
+        group: 'fluidStill',
         name: 'Fluid + Still · To last (cols 6–12)',
-        expects: 'Cols 6–12 stay at 64px. Cols 1–5 are fluid (1fr), so all the extra space goes to the left side.',
+        tests: '.grrr--still--to-last combined with .grrr--fluid.',
+        expects: 'Col 12 ends right before the right margin. Cols 6–12 are 64px and all the extra space goes to cols 1–5.',
         className: 'grrr grrr--fluid grrr--still grrr--still--to-last',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `
@@ -187,8 +267,10 @@ var tests = [
         `
     },
     {
+        group: 'fluidStill',
         name: 'Fluid + Still · Still off',
-        expects: 'The still area is turned off, so every column is fluid (1fr). The grid should look identical to Base · Fluid.',
+        tests: '--grrr-still: var(--grrr-unstill) on a fluid + still grid.',
+        expects: 'Identical to Base · Fluid at every width.',
         className: 'grrr grrr--fluid grrr--still',
         html: () => makeBoard(12) + stillAreaItem(),
         css: () => `#container{${grrrConfig()} --grrr-still: var(--grrr-unstill);}`
@@ -197,8 +279,10 @@ var tests = [
     // ── Gutter ───────────────────────────────────────────────────
 
     {
+        group: 'gutter',
         name: 'Gutter · Large (40px)',
-        expects: 'Gutters are 40px instead of 18px. Columns stay at 64px, so the board is wider and the off areas are narrower than in Base · 12 cols. Columns start to shrink below ~1248px.',
+        tests: '--grrr-gutter: 40px.',
+        expects: 'Board is 1208px. Columns stay at 64px and only shrink below 1248px.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -211,8 +295,10 @@ var tests = [
         `
     },
     {
+        group: 'gutter',
         name: 'Gutter · Zero',
-        expects: 'No gutters: the gutter tracks are 0px wide and the columns sit edge to edge.',
+        tests: '--grrr-gutter: 0px. The gutter tracks must still exist at 0 width so that the named lines resolve.',
+        expects: 'Columns touch each other. Board is 768px. Columns shrink below 808px.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -225,8 +311,10 @@ var tests = [
         `
     },
     {
+        group: 'gutter',
         name: 'Gutter · Fluid',
-        expects: 'Gutters are minmax(0, 84px), the same max as the default 84px columns. Gutters and columns grow and shrink together, so they are always the same width.',
+        tests: '--grrr-gutter: minmax(0, 84px) with 8 cols and the default --grrr-col-width of 84px.',
+        expects: 'Gutters are always exactly as wide as the columns. Maximum board is 1260px. Below 1300px, gutters and columns shrink together.',
         className: 'grrr',
         html: () => makeBoard(8),
         css: () => `
@@ -237,8 +325,10 @@ var tests = [
         `
     },
     {
+        group: 'gutter',
         name: 'Gutter · Collapsible',
-        expects: 'Gutters are 1fr, so they share the leftover space equally with the off areas: on a wide canvas each gutter is as wide as each off area. As the canvas narrows, gutters and off areas collapse first; the columns (84px max) only shrink after they\'re gone.',
+        tests: '--grrr-gutter: 1fr with the default col-width (84px). The gutters compete with the off areas for leftover space.',
+        expects: 'On a wide canvas, the 11 gutters and 2 off areas all have the same width. They collapse to 0 first. Columns stay at 84px down to 1048px.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -248,8 +338,10 @@ var tests = [
         `
     },
     {
+        group: 'gutter',
         name: 'Gutter · Clamp',
-        expects: 'Gutters are minmax(10px, 1fr). They behave like Gutter · Collapsible but stop collapsing at 10px; after that, the columns shrink.',
+        tests: '--grrr-gutter: minmax(10px, 1fr). Like Collapsible, but with a 10px floor.',
+        expects: 'Same as Collapsible until the gutters reach 10px. Columns start shrinking below ~1158px.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -262,8 +354,10 @@ var tests = [
     // ── Margin ───────────────────────────────────────────────────
 
     {
+        group: 'margin',
         name: 'Margin · Asymmetric (left 60px, right 8px)',
-        expects: 'The left margin is 60px and the right margin is 8px. On a wide canvas the off areas stay equal, so the board sits just 26px right of center. Once the off areas are gone, the board runs from 60px on the left to 8px on the right.',
+        tests: '--grrr-margin-left and --grrr-margin-right overriding --grrr-margin.',
+        expects: 'On a wide canvas the off areas are equal and the board sits 26px right of center. Below ~1034px the board runs from 60px on the left to 8px on the right.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -280,8 +374,10 @@ var tests = [
     // ── Off ──────────────────────────────────────────────────────
 
     {
+        group: 'off',
         name: 'Off · None (both sides)',
-        expects: '--grrr-off: 0px removes both off areas. The grid starts at the left edge and the columns stay at 64px, so on a wide canvas the leftover space is left empty to the right of the grid. Below ~1006px the board fills the space between both margins.',
+        tests: '--grrr-off: 0px, which removes both off areas from the template.',
+        expects: 'Col 1 starts at 20px. The board stays at 966px and the leftover space stays empty to the right. Below 1006px the board fills the space between the margins.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -292,8 +388,10 @@ var tests = [
         `
     },
     {
+        group: 'off',
         name: 'Off · Left only collapsed',
-        expects: 'No off area on the left: col 1 starts right after the left margin, and the right off area takes all the leftover space.',
+        tests: '--grrr-off-left: 0px overriding --grrr-off on one side only.',
+        expects: 'Col 1 starts right after the left margin. The right off area takes all the leftover space.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -304,8 +402,10 @@ var tests = [
         `
     },
     {
+        group: 'off',
         name: 'Off · Right only collapsed',
-        expects: 'No off area on the right: col 12 ends right before the right margin, and the left off area takes all the leftover space.',
+        tests: '--grrr-off-right: 0px overriding --grrr-off on one side only.',
+        expects: 'Col 12 ends right before the right margin. The left off area takes all the leftover space.',
         className: 'grrr',
         html: () => makeBoard(12),
         css: () => `
@@ -319,8 +419,10 @@ var tests = [
     // ── Calculations ─────────────────────────────────────────────
 
     {
+        group: 'calc',
         name: 'Calc · Single column width',
-        expects: 'The orange box uses --grrr-use-col-width and should be exactly as wide as col 1 (200px max). Narrow the canvas: once the columns shrink, the box should keep matching them.',
+        tests: '--grrr-use-col-width on a 4-col grid with --grrr-col-width: 200px.',
+        expects: 'The orange box is exactly as wide as col 1 at any width: 200px down to 894px, then it follows the shrinking columns.',
         className: 'grrr',
         html: () => makeBoard(4) + `
             <div class="area t-1col__area" style="margin-top: 12px; justify-content: flex-start">
@@ -334,8 +436,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · 4-column span',
-        expects: 'The orange box is 4 × --grrr-use-col-width + 3 gutters. It is centered in the board, so it should line up exactly with cols 5–8 at any canvas width.',
+        tests: '4 × --grrr-use-col-width + 3 × --grrr-gutter, the span formula from the docs.',
+        expects: 'The box lines up with cols 5–8 at any width, both bounded and shrinking.',
         className: 'grrr',
         html: () => makeBoard(12) + `
             <div class="area t-4col__area" style="margin-top: 12px;">
@@ -349,8 +453,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · Responsive vs bounded col width',
-        expects: 'Blue uses --grrr-use-col-responsive-width and always matches the column width. Orange uses --grrr-use-col-width, which is capped at the configured 100px: it matches the columns while they are narrower than 100px, then stops growing.',
+        tests: '--grrr-use-col-responsive-width vs --grrr-use-col-width (min of responsive and col-width) on a 6-col fluid grid with col-width 100px.',
+        expects: 'Blue always matches the column. Orange matches it up to ~730px, where the column reaches 100px, and stays capped at 100px after that.',
         className: 'grrr grrr--fluid',
         html: () => makeBoard(6) + `
             <div class="area t-resp__area" style="margin-top: 12px;grid-column: board; flex-direction: column; align-items: start; gap: 6px;">
@@ -365,8 +471,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · Still area width',
-        expects: 'The orange box is 8 × --grrr-col-width + 7 gutters (a fixed 638px) and should line up with the still-area marker (cols 3–10) while the outer columns shrink. Below ~678px the still columns shrink too, and the box stops matching. That\'s expected, since it\'s built from the configured width.',
+        tests: '8 × --grrr-col-width + 7 gutters, built from the configured value and not a use-* variable, compared with the still area.',
+        expects: 'The box is 638px and lines up with the still marker (cols 3–10) above 678px. Below that it no longer matches. This is expected, not a bug.',
         className: 'grrr grrr--still',
         html: () => makeBoard(12) + `
             <div class="area t-still-w__area" style="margin-top: 12px;">
@@ -380,8 +488,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · Nested container-type: inline-size',
-        expects: 'Both green boxes are 6 × --grrr-use-col-width + 5 gutters and should line up with cols 4–9 at any canvas width. The second box sits inside an element with its own container-type: inline-size, which must not change the result, because the canvas width (100cqw) is resolved on the .grrr container.',
+        tests: 'The use-* variables are resolved against the .grrr container (100cqw), even inside an element with its own container-type.',
+        expects: 'Both green boxes are the same width and line up with cols 4–9 at any width.',
         className: 'grrr',
         html: () => makeBoard(12) + `
             <div class="area" style="margin-top: 12px;">
@@ -402,8 +512,10 @@ var tests = [
     },
     
     {
+        group: 'calc',
         name: 'Calc · Board width',
-        expects: 'The orange box uses --grrr-use-board-width and should line up exactly with the board (col 1 to col 12). It stays at the full board width (966px) and only shrinks once the canvas can\'t fit the whole board.',
+        tests: '--grrr-use-board-width in bounded mode.',
+        expects: 'The box lines up with col 1 → col 12: 966px down to 1006px, then it follows the board.',
         className: 'grrr',
         html: () => makeBoard(12) + `
             <div class="t-bw__area" style="margin-top: 12px;">
@@ -417,8 +529,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · Board fluid width',
-        expects: 'The orange box uses --grrr-use-board-fluid-width and should line up exactly with the board, running from margin to margin at any canvas width.',
+        tests: '--grrr-use-board-fluid-width in .grrr--fluid mode.',
+        expects: 'The box always measures canvas − 40px and lines up with the board from margin to margin.',
         className: 'grrr grrr--fluid',
         html: () => makeBoard(12) + `
             <div class="t-bw__area" style="margin-top: 12px;">
@@ -432,8 +546,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · Off widths',
-        expects: 'The yellow boxes use --grrr-use-off-width (one side) and should each fill an off area. The blue bar uses --grrr-use-off-total-width, both off areas combined. All of them shrink to zero once the canvas is too narrow for the full board.',
+        tests: '--grrr-use-off-width (one side) and --grrr-use-off-total-width (both sides) with symmetric off areas, on 6 cols.',
+        expects: 'Each yellow box fills one off area exactly. The blue bar equals the two combined. Everything reaches 0 below 514px.',
         className: 'grrr',
         html: () => makeBoard(6) + `
             <div class="t-ow__left" style="margin-top: 12px;">
@@ -458,8 +574,10 @@ var tests = [
         `
     },
     {
+        group: 'calc',
         name: 'Calc · Off width, board pushed right',
-        expects: 'The right off area is 0px, so the board sits against the right margin. The yellow box uses --grrr-use-off-total-width and should fill the whole left off area. This confirms the total stays correct when the off areas are uneven, unlike --grrr-use-off-width, which assumes both sides are equal.',
+        tests: '--grrr-use-off-total-width with asymmetric off areas (--grrr-off-right: 0px).',
+        expects: 'The yellow box fills the whole left off area. --grrr-use-off-width would be wrong here, because it assumes both sides are equal.',
         className: 'grrr',
         html: () => makeBoard(6) + `
             <div class="t-ow__left" style="margin-top: 12px;">
@@ -478,8 +596,10 @@ var tests = [
     // ── Known issues ─────────────────────────────────────────────
 
     {
+        group: 'uncovered',
         name: '⚠ Uncovered · 1 column',
-        expects: 'Known limitation: --grrr-cols: 1 renders 2 columns. repeat() can\'t take a count of 0, so the browser clamps it to 1 and an extra column appears. Intentionally unsupported: handling it would add bundle size for a rare case that\'s easy to solve with custom CSS.',
+        tests: 'Known limitation: --grrr-cols: 1. repeat() does not accept 0 and is clamped to 1.',
+        expects: 'Renders 2 columns instead of one.',
         className: 'grrr',
         html: () => makeBoard(2),
         css: () => `
@@ -489,8 +609,10 @@ var tests = [
         `
     },
     {
+        group: 'uncovered',
         name: '⚠ Uncovered · Still single column (start = end)',
-        expects: 'Known limitation: when --grrr-still-start equals --grrr-still-end, the same repeat() clamp adds an extra still column, so the grid has 13 columns instead of 12. Intentionally unsupported, for the same reason as the 1-column case.',
+        tests: 'Known limitation: --grrr-still-start equal to --grrr-still-end. The same repeat() clamp applies.',
+        expects: 'Renders one extra still column: 13 columns in total instead of 12.',
         className: 'grrr grrr--still',
         html: () => makeBoard(13) + stillAreaItem(),
         css: () => `
